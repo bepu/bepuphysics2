@@ -224,7 +224,7 @@ namespace BepuPhysics.CollisionDetection.CollisionTasks
                 var slotInverseTriangleNormalDotLocalNormal = inverseTriangleNormalDotLocalNormal[slotIndex];
                 //Hull vertices can't be meaningfully projected onto a triangle viewed edge-on; the triangle's edges supply the contacts in that case.
                 //(The projected triangle is a sliver, but numerical error can still make it appear to contain a vertex.)
-                var allowVertexContacts = MathF.Abs(triangleNormalDotLocalNormal[slotIndex]) > MathF.Abs(TriangleWide.BackfaceNormalDotRejectionThreshold);
+                var allowVertexContacts = MathF.Abs(triangleNormalDotLocalNormal[slotIndex]) > 1e-4f;
                 Vector3Wide.ReadSlot(ref aOnHull, slotIndex, out var slotAOnHull);
                 Vector3Wide.ReadSlot(ref bOnHull, slotIndex, out var slotBOnHull);
                 Vector3Wide.ReadSlot(ref cOnHull, slotIndex, out var slotCOnHull);
