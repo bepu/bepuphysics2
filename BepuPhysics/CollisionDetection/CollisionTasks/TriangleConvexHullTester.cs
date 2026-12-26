@@ -222,6 +222,9 @@ namespace BepuPhysics.CollisionDetection.CollisionTasks
                 Vector3Wide.ReadSlot(ref triangleC, slotIndex, out var slotTriangleC);
                 Vector3Wide.ReadSlot(ref triangleNormal, slotIndex, out var slotTriangleNormal);
                 var slotInverseTriangleNormalDotLocalNormal = inverseTriangleNormalDotLocalNormal[slotIndex];
+                //Hull vertices can't be meaningfully projected onto a triangle viewed edge-on; the triangle's edges supply the contacts in that case.
+                //(The projected triangle is a sliver, but numerical error can still make it appear to contain a vertex.)
+                var allowVertexContacts = MathF.Abs(triangleNormalDotLocalNormal[slotIndex]) > MathF.Abs(TriangleWide.BackfaceNormalDotRejectionThreshold);
                 Vector3Wide.ReadSlot(ref aOnHull, slotIndex, out var slotAOnHull);
                 Vector3Wide.ReadSlot(ref bOnHull, slotIndex, out var slotBOnHull);
                 Vector3Wide.ReadSlot(ref cOnHull, slotIndex, out var slotCOnHull);
@@ -259,10 +262,10 @@ namespace BepuPhysics.CollisionDetection.CollisionTasks
                     var bp = vertex - slotBOnHull;
                     //Note that the edge planes could be zero if the projected edge has zero length. In that case, containment is impossible, because the projected triangle is degenerate.
                     //So, use strict inequality.
-                    var vertexContained = Vector3.Dot(ap, slotABEdgePlaneOnHull) < 0 && Vector3.Dot(bp, slotBCEdgePlaneOnHull) < 0 && Vector3.Dot(ap, slotCAEdgePlaneOnHull) < 0;
+                    var vertexContained = allowVertexContacts && Vector3.Dot(ap, slotABEdgePlaneOnHull) < 0 && Vector3.Dot(bp, slotBCEdgePlaneOnHull) < 0 && Vector3.Dot(ap, slotCAEdgePlaneOnHull) < 0;
                     if (vertexContained && candidateCount < maximumContactCount)
                     {
-                        //Project the hull vertex down to the triangle's surface. The fact that we determined the vertex was contained means the local normal isn't dangerously perpendicular.
+                        //Project the hull vertex down to the triangle's surface.
                         var projectionT = Vector3.Dot(vertex - slotTriangleA, slotTriangleNormal) * slotInverseTriangleNormalDotLocalNormal;
                         var projectedVertex = vertex - slotLocalNormal * projectionT;
                         var newContactIndex = candidateCount++;
