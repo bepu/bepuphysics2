@@ -302,9 +302,15 @@ namespace BepuPhysics.CollisionDetection
             {
                 //In fairly rare cases near penetrating convergence, it's possible for the triangle->target offset to point nearly 90 degrees away from the previous best.
                 //This doesn't break convergence, but it can slow it down. To avoid it, use the offset to tilt the normal rather than using the offset directly.
+                //Offsets that are already roughly aligned with the previous best are used directly. They shrink as the search approaches the minimum, so tilting by them would take ever smaller steps.
+                //That matters most when all the relevant features are coplanar: the simplex never becomes a triangle, so every iteration would tilt and the search could hit the iteration limit.
+                Vector3Wide.Dot(triangleToTarget, bestNormal, out var offsetDotBestNormal);
+                Vector3Wide.LengthSquared(triangleToTarget, out var offsetLengthSquared);
+                var offsetAligned = Vector.GreaterThan(offsetDotBestNormal, new Vector<float>(0.8f) * Vector.SquareRoot(offsetLengthSquared));
                 Vector3Wide.Scale(triangleToTarget, new Vector<float>(4f), out var pushOffset);
                 Vector3Wide.Add(searchTarget, pushOffset, out var pushNormalCandidate);
-                Vector3Wide.ConditionalSelect(Vector.BitwiseOr(Vector.LessThanOrEqual(bestDepth, Vector<float>.Zero), targetContainedInEdgePlanes), triangleToTarget, pushNormalCandidate, out triangleToTarget);
+                var useOffsetDirectly = Vector.BitwiseOr(offsetAligned, Vector.BitwiseOr(Vector.LessThanOrEqual(bestDepth, Vector<float>.Zero), targetContainedInEdgePlanes));
+                Vector3Wide.ConditionalSelect(useOffsetDirectly, triangleToTarget, pushNormalCandidate, out triangleToTarget);
 
                 //No active lanes can have a zero length targetToTriangle, so we can normalize safely.
                 Vector3Wide.LengthSquared(triangleToTarget, out var lengthSquared);
@@ -672,9 +678,15 @@ namespace BepuPhysics.CollisionDetection
             {
                 //In fairly rare cases near penetrating convergence, it's possible for the triangle->target offset to point nearly 90 degrees away from the previous best.
                 //This doesn't break convergence, but it can slow it down. To avoid it, use the offset to tilt the normal rather than using the offset directly.
+                //Offsets that are already roughly aligned with the previous best are used directly. They shrink as the search approaches the minimum, so tilting by them would take ever smaller steps.
+                //That matters most when all the relevant features are coplanar: the simplex never becomes a triangle, so every iteration would tilt and the search could hit the iteration limit.
+                Vector3Wide.Dot(triangleToTarget, bestNormal, out var offsetDotBestNormal);
+                Vector3Wide.LengthSquared(triangleToTarget, out var offsetLengthSquared);
+                var offsetAligned = Vector.GreaterThan(offsetDotBestNormal, new Vector<float>(0.8f) * Vector.SquareRoot(offsetLengthSquared));
                 Vector3Wide.Scale(triangleToTarget, new Vector<float>(4f), out var pushOffset);
                 Vector3Wide.Add(searchTarget, pushOffset, out var pushNormalCandidate);
-                Vector3Wide.ConditionalSelect(Vector.BitwiseOr(Vector.LessThanOrEqual(bestDepth, Vector<float>.Zero), targetContainedInEdgePlanes), triangleToTarget, pushNormalCandidate, out triangleToTarget);
+                var useOffsetDirectly = Vector.BitwiseOr(offsetAligned, Vector.BitwiseOr(Vector.LessThanOrEqual(bestDepth, Vector<float>.Zero), targetContainedInEdgePlanes));
+                Vector3Wide.ConditionalSelect(useOffsetDirectly, triangleToTarget, pushNormalCandidate, out triangleToTarget);
 
                 //No active lanes can have a zero length targetToTriangle, so we can normalize safely.
                 Vector3Wide.LengthSquared(triangleToTarget, out var lengthSquared);
